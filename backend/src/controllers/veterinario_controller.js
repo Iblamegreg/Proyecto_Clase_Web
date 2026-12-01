@@ -15,9 +15,9 @@ const registro = async (req,res)=>{
         // PASO 3 
         const nuevoVeterinario = new Veterinario(req.body)
         nuevoVeterinario.password = await nuevoVeterinario.encryptPassword(password)
-        await nuevoVeterinario.save()
 
         const token = await nuevoVeterinario.createToken()
+        nuevoVeterinario.token = token
         await sendMailToRegister(email,token)
         await nuevoVeterinario.save()
 
@@ -35,8 +35,9 @@ const confirmarMail = async (req,res) => {
         const {token} = req.params
 
         // Paso 2
-        const veterinarioBDD = await veterinario.findOne({token})
-        if(!veterinarioBDD) return res.status(404).json({msg: "Token invalido o cuenta ya confirmada"})
+        if(!token) return res.status(404).json({msg: "Lo sentimos, no se puede validar la cuenta"})
+        const veterinarioBDD = await Veterinario.findOne({token})
+        if(!veterinarioBDD) return res.status(404).json({msg: "Token inválido o cuenta ya confirmada"})
 
         // Paso 3
         veterinarioBDD.token = null
@@ -44,11 +45,11 @@ const confirmarMail = async (req,res) => {
         await veterinarioBDD.save()
 
         // Paso 4
-        res.status(200).json({msg: "Cuenta confimada correctamente"})
+        res.status(200).json({msg: "Cuenta confirmada correctamente"})
         
     } catch (error) {
         console.log(error)
-        
+        res.status(500).json({ msg: `❌ Error en el servidor - ${error}` })
     }
 }
 
@@ -56,7 +57,7 @@ const recuperarPassword = async (req,res) => {
     try {
         const {email} = req.body
 
-        if(!email) return res.status(404).json({msg: "Debes ingresar un correo electrónico"})
+        if(!email) return res.status(400).json({msg: "Debes ingresar un correo electrónico"})
         const veterinarioBDD = await Veterinario.findOne({email})
         
         if(!veterinarioBDD) return res.status(404).json({msg: "El usuario no se encuentra registrado"})
@@ -70,6 +71,7 @@ const recuperarPassword = async (req,res) => {
     
     } catch (error) {
         console.log(error)
+        res.status(500).json({ msg: `❌ Error en el servidor - ${error}` })
     }
 }
 
@@ -78,19 +80,41 @@ const comprobarTokenPassword = async (req,res) => {
         // Paso 1
         const {token} = req.params
         // Paso 2
+        if(!token) return res.status(404).json({msg:"Lo sentimos, no se puede validar el token"})
         const veterinarioBDD = await Veterinario.findOne({token})
-        if(veterinarioBDD ?. token !== token) return res. status(404).json({msg:"Lo sentimos, no se puede validar el token"})    
+        if(veterinarioBDD?.token !== token) return res.status(404).json({msg:"Lo sentimos, no se puede validar el token"})    
         // Paso 3
         await veterinarioBDD.save()
         // Paso 4
         res.status(200).json({msg:"Token confirmado, ya puedes crear tu nuevo password"})
     } catch (error) {
-        console.log(error);
-}
+        console.log(error)
+        res.status(500).json({ msg: `❌ Error en el servidor - ${error}` })
+    }
 }
 
-const crearNuevoPassword = (req,res) => {
-    res.send("Crear nueva contraseña")
+const crearNuevoPassword = async (req,res) => {
+    try{
+        const {password, confirmpassword} = req.body
+        const {token} = req.params
+
+        if (!password || !confirmpassword) return res.status(400).json({msg:"Debes llenar todos los campos"})        
+        if(password !== confirmpassword) return res.status(400).json({msg:"Las contraseñas no coinciden"})
+        if(!token) return res.status(404).json({msg:"No se puede validar el token"})
+
+        const veterinarioBDD = await Veterinario.findOne({token})
+        if(veterinarioBDD?.token !== token) return res.status(404).json({msg:"No se puede validar el token"})
+
+        veterinarioBDD.token = null
+        veterinarioBDD.password = await veterinarioBDD.encryptPassword(password)
+        await veterinarioBDD.save()
+
+        res.status(200).json({msg:"Ya puedes iniciar sesión con tu nuevo password"})
+
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ msg: `❌ Error en el servidor - ${error}` })
+    }
 }
 
 // Exportación nombrada
