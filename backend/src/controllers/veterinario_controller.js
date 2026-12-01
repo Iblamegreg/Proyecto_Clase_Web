@@ -52,8 +52,52 @@ const confirmarMail = async (req,res) => {
     }
 }
 
+const recuperarPassword = async (req,res) => {
+    try {
+        const {email} = req.body
+
+        if(!email) return res.status(404).json({msg: "Debes ingresar un correo electrónico"})
+        const veterinarioBDD = await Veterinario.findOne({email})
+        
+        if(!veterinarioBDD) return res.status(404).json({msg: "El usuario no se encuentra registrado"})
+        
+        const token = await veterinarioBDD.createToken()
+        veterinarioBDD.token = token
+        await sendMailToRecoveryPassword(email,token)
+        await veterinarioBDD.save()
+
+        res.status(200).json({msg: "Revisa tu correo electrónico para reestablecer tu contraseña"})
+    
+    } catch (error) {
+        console.log(error)
+    }
+}
+
+const comprobarTokenPassword = async (req,res) => {
+    try{
+        // Paso 1
+        const {token} = req.params
+        // Paso 2
+        const veterinarioBDD = await Veterinario.findOne({token})
+        if(veterinarioBDD ?. token !== token) return res. status(404).json({msg:"Lo sentimos, no se puede validar el token"})    
+        // Paso 3
+        await veterinarioBDD.save()
+        // Paso 4
+        res.status(200).json({msg:"Token confirmado, ya puedes crear tu nuevo password"})
+    } catch (error) {
+        console.log(error);
+}
+}
+
+const crearNuevoPassword = (req,res) => {
+    res.send("Crear nueva contraseña")
+}
+
 // Exportación nombrada
 export {
     registro,
-    confirmarMail
+    confirmarMail,
+    recuperarPassword,
+    comprobarTokenPassword,
+    crearNuevoPassword
 }
