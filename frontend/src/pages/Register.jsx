@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { useState } from "react"
 import { MdVisibility, MdVisibilityOff } from "react-icons/md"
 import { Link } from "react-router"
@@ -8,9 +7,6 @@ import { Link } from "react-router"
 import { useForm } from "react-hook-form"
 import { ToastContainer } from 'react-toastify';
 import { useFetch } from "../hooks/useFetch"
-
-
-
 
 export const Register = () => {
 
@@ -24,7 +20,6 @@ export const Register = () => {
         const url = `${import.meta.env.VITE_BACKEND_URL}/registro`
         await fetchDataBackend(url, dataForm, "POST")
     }
-
 
     return (
 

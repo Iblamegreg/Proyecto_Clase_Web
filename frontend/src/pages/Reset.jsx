@@ -1,21 +1,39 @@
 /* eslint-disable no-unused-vars */
 import logoDog from '../assets/dog-hand.webp'
 import { useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { useEffect } from 'react'
+import { ToastContainer } from 'react-toastify'
+import { useFetch } from '../hooks/useFetch'
+
 
 
 const Reset = () => {
     const [tokenback, setTokenBack] = useState(false);
 
+    const {token} = useParams()
+    const {fetchDataBackend, loading} = useFetch()
+
+    useEffect(() => {
+        const verifyToken = async () => {
+            const url = `${import.meta.env.VITE_BACKEND_URL}/recuperarpassword/${token}`
+            const response = await fetchDataBackend(url)
+            if (response) setTokenBack(true)
+        }
+        verifyToken()
+    }, [])
+
     
     return (
         <div className="flex flex-col items-center justify-center h-screen">
+            <ToastContainer />
 
             
             <h1 className="text-3xl font-semibold mb-2 text-center text-gray-500">
                 Bienvenido nuevamente
             </h1>
             <small className="text-gray-400 block my-4 text-sm">
-                Pro favor, ingrese los siguientes datos
+                Por favor, ingrese los siguientes datos
             </small>
             <img
                 className="object-cover h-80 w-80 rounded-full border-4 border-solid border-slate-600"

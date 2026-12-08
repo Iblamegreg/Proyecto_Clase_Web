@@ -1,6 +1,7 @@
 import sendMail from "../config/nodemailer.js"
 import { sendMailToRecoveryPassword, sendMailToRegister } from "../helpers/sendMail.js"
 import Veterinario from "../models/Veterinario.js"
+import { crearTokenJWT, verificarTokenJWT} from "../middlewares/JWT.js"
 
 const registro = async (req,res)=>{
     try {
@@ -117,11 +118,71 @@ const crearNuevoPassword = async (req,res) => {
     }
 }
 
+
+const login = async (req, res) => {
+
+    try {
+
+        const {email, password} = req.body
+
+        if (Object.values(req.body).includes("")) return res.status(400).json({msg:"Lo sentimos, debes llenar todos los campos"})
+        
+        const veterinarioBDD = await Veterinario.findOne({email})
+        if(!veterinarioBDD) return res.status(404).json({msg:"El usuario no se encuentra registrado"})
+        
+        if(!veterinarioBDD.confirmEmail) return res.status(403).json({msg:"Debes verificar tu cuenta antes de iniciar seison"})
+        
+        const verificarPassword = await veterinarioBDD.matchPassword(password)
+        
+        if(!verificarPassword) return res.status(401).json({msg: "El password no es correcto"})
+        
+        const {nombre, apellido, direccion, telefono, _id, rol} = veterinarioBDD
+        
+        const token = crearTokenJWT(veterinarioBDD._id, veterinarioBDD.rol)
+
+        res.status(200).json({
+            rol,
+            nombre,
+            apellido,
+            direccion,
+            telefono,
+            _id,
+            email:veterinarioBDD.email,
+            token
+
+        })
+
+        
+    } catch (error) {
+        res.status(500).json({ msg: `❌ Error en el servidor - ${error}` })
+        
+    }
+}
+
+
+const perfil = (req, res) => {
+     try {
+
+        
+
+        const {token, confirmEmail, createdAt, updatedAt, __v, ...datosPerfil } = res.veterinarioHeader
+        
+        res.status(200).json(datosPerfil)
+
+    } catch (error) {
+        res.status(500).json({ msg: `❌ Error en el servidor - ${error}` })
+        
+    }
+}
+
+
 // Exportación nombrada
 export {
     registro,
     confirmarMail,
     recuperarPassword,
     comprobarTokenPassword,
-    crearNuevoPassword
+    crearNuevoPassword,
+    login,
+    perfil
 }

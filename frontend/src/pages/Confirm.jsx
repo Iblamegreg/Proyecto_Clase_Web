@@ -1,12 +1,30 @@
-/* eslint-disable no-unused-vars */
 import logoDog from '../assets/dog-hand.webp'
-import {Link} from 'react-router'
-
+import { Link, useParams } from 'react-router'
+import { useEffect } from 'react'
+import { ToastContainer } from 'react-toastify'
+import { useFetch } from '../hooks/useFetch'
 
 export const Confirm = () => {
+    // Crear e inicializar los hooks que voy a usar
+    const { fetchDataBackend } = useFetch()
+    const { token } = useParams()
+
+    // supuesto paso 3
+    // crear mi metodo personalizado, useEffect cuando queremos que se hagan las cosas por detras
+    const verifyToken = async () => {
+        const url = `${import.meta.env.VITE_BACKEND_URL}/confirm/${token}`
+
+        await fetchDataBackend(url)
+    }
+
+    // con esto completamos el paso 3
+    useEffect(() => {
+        verifyToken()
+    }, [])
+
     return (
-        
         <div className="flex flex-col items-center justify-center h-screen">
+            <ToastContainer />
 
             <img className="object-cover h-80 w-80 rounded-full border-4 border-solid border-slate-600" src={logoDog} alt="image description"/>
 
